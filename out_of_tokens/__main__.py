@@ -11,7 +11,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import ideas, issue, pdf, site, zenodo
+from . import ideas
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -54,6 +54,8 @@ def _valid_ideas(args) -> list[ideas.Idea] | None:
 
 
 def cmd_build(args) -> int:
+    from . import pdf, site
+
     loaded = _valid_ideas(args)
     if loaded is None:
         return 1
@@ -142,6 +144,8 @@ def cmd_list_versions(args) -> int:
 
 
 def cmd_zenodo(args) -> int:
+    from . import pdf, site, zenodo
+
     loaded = _valid_ideas(args)
     if loaded is None:
         return 1
@@ -244,6 +248,8 @@ def cmd_next_id(args) -> int:
 
 
 def cmd_from_issue(args) -> int:
+    from . import issue
+
     event = json.loads(Path(args.event).read_text(encoding="utf-8"))
     gh_issue = event["issue"]
     used = [i.id for i in ideas.load_all(args.root)]
