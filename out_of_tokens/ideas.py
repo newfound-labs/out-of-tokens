@@ -13,6 +13,7 @@ kept at ``versions/<id>/v<N>.md`` and is never edited again.
 from __future__ import annotations
 
 import datetime as dt
+import io
 import json
 import re
 import subprocess
@@ -613,12 +614,18 @@ def check_against_base(root: Path, base: str, ideas: list[Idea]) -> dict[str, li
     """
     current = {idea.id: idea for idea in ideas if idea.id}
     problems: dict[str, list[str]] = {}
-    listing = _git(root, "ls-tree", "-r", "--name-only", base, "--", "ideas")
-    for path in filter(None, listing.split("\n")):
-        if not path.endswith(".md"):
-            continue
+    listing = _git(root, "ls-tree", "-rz", base, "--", "ideas")
+    entries = [row.split("\t", 1) for row in listing.split("\0") if row.endswith(".md")]
+    objects = "".join(info.split()[-1] + "\n" for info, _ in entries)
+    blobs = io.BytesIO(subprocess.run(
+        ["git", "cat-file", "--batch"], cwd=root, input=objects.encode(), check=True, capture_output=True
+    ).stdout)
+    for _, path in entries:
+        size = int(blobs.readline().split()[2])
+        text = blobs.read(size).decode().replace("\r\n", "\n").replace("\r", "\n")
+        blobs.read(1)  # separator after each blob
         try:
-            old_meta, old_body = split_front_matter(_git(root, "show", f"{base}:{path}"))
+            old_meta, old_body = split_front_matter(text)
         except FormatError:
             continue  # was already broken on the base; nothing to protect
         old_id = old_meta.get("id")
