@@ -243,7 +243,7 @@ def cmd_notify_builders(args) -> int:
 
 
 def cmd_next_id(args) -> int:
-    print(ideas.next_id([i.id for i in ideas.load_all(args.root)]))
+    print(ideas.next_id(ideas.used_ids(args.root)))
     return 0
 
 
@@ -252,7 +252,7 @@ def cmd_from_issue(args) -> int:
 
     event = json.loads(Path(args.event).read_text(encoding="utf-8"))
     gh_issue = event["issue"]
-    used = [i.id for i in ideas.load_all(args.root)]
+    used = ideas.used_ids(args.root)
     used += re.findall(r"OOT-\d{4,}", args.reserved_refs or "")
     idea_id = ideas.next_id(used)
     try:

@@ -538,6 +538,18 @@ def set_record_fields(text: str, versions: list[dict] | None, doi: str | None) -
     return result
 
 
+def used_ids(root: Path) -> list[str]:
+    """Read current ids without validating bodies or loading archived versions."""
+    ids = []
+    for file in (root / "ideas").rglob("*.md"):
+        try:
+            meta, _ = split_front_matter(file.read_text(encoding="utf-8"))
+        except FormatError:
+            continue
+        ids.append(str(meta.get("id", "")))
+    return ids
+
+
 def next_id(used: list[str]) -> str:
     """The id after the highest one in ``used``. Gaps are never reused."""
     numbers = [int(m.group(1)) for m in map(ID_RE.match, used) if m]
